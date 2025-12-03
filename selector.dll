@@ -1,0 +1,739 @@
+﻿
+
+function selectText(node) {
+  //单击鼠标即可选择所有DIV文本
+if ( document.selection ) {
+
+var range = document.body.createTextRange();
+
+range.moveToElementText( node  );
+
+range.select();
+
+} else if ( window.getSelection ) {
+
+var range = document.createRange();
+
+range.selectNodeContents( node );
+
+window.getSelection().removeAllRanges();
+
+window.getSelection().addRange( range );
+
+}
+
+}
+
+//=== 通过xpath实现定位元素
+
+//获取单个元素
+function getElementByXpath(xpath){
+ // alert(xpath);
+	var element = document.evaluate(xpath,document).iterateNext();
+	return element;
+}
+
+//获取元素集合
+function getAllElementByXpath(xpath) {
+    var xresult = document.evaluate(xpath, document, null, XPathResult.ANY_TYPE, null);
+    var xnodes = [];
+    var xres;
+    while (xres = xresult.iterateNext()/*枚举下一个元素*/) {
+        xnodes.push(xres);
+    }
+    return xnodes;
+}
+
+
+
+//=======================================================================
+
+var delta=0;
+var gHaveOffset=true;
+var gLoopStopped=false;
+
+//获取xpath
+function readXPath(element) {
+    if (element.id !== "") {//判断id属性，如果这个元素有id，则显 示//*[@id="xPath"]  形式内容
+        return '//*[@id="' + element.id + '"]';
+    }
+    //这里需要需要主要字符串转译问题，可参考js 动态生成html时字符串和变量转译（注意引号的作用
+    if (element == document.body) {//递归到body处，结束递归
+        return '/html/' + element.tagName.toLowerCase();
+    }
+    var ix = 1,//在nodelist中的位置，且每次点击初始化
+         siblings = element.parentNode.childNodes;//同级的子元素
+ 
+    for (var i = 0, l = siblings.length; i < l; i++) {
+        var sibling = siblings[i];
+        //如果这个元素是siblings数组中的元素，则执行递归操作
+        if (sibling == element) {
+            return arguments.callee(element.parentNode) + '/' + element.tagName.toLowerCase() + '[' + (ix) + ']';
+            //如果不符合，判断是否是element元素，并且是否是相同元素，如果是相同的就开始累加
+        } else if (sibling.nodeType == 1 && sibling.tagName == element.tagName) {
+            ix++;
+        }
+    }
+}
+
+function getElementDesc(ATarget){
+      var sDesc="";
+          if( (undefined==ATarget.alt)&&(""!=ATarget.title) ){//只有title时
+           sDesc=ATarget.title
+           }
+           else
+           if(undefined!=ATarget.alt&&ATarget.alt!=""){
+               sDesc=ATarget.alt;
+           }
+           else
+           if(undefined!=ATarget.title&&ATarget.title!=""){
+               sDesc=ATarget.title;
+           }
+          return sDesc;
+ }
+
+function getElementLeft(element){// 获取元素到浏览器页面最左侧的距离
+　　　　var left = element.offsetLeft;// 当前元素左边距
+　　　　var top= element.offsetTop;// 当前元素上边距
+　　　　var parent= element.offsetParent;// 当前元素的父级元素
+　　　　while (parent!== null){
+　　　　　　left += parent.offsetLeft;// 累加左边距
+　　　　　　top+= parent.offsetTop;// 累加上边距
+　　　　　　parent= parent.offsetParent;// 依次获取父元素
+　　　　}
+　　　　return left;
+　　}
+
+function getElementTop(element){// 获取元素到浏览器页面最顶部的距离
+　　　　var left = element.offsetLeft;// 当前元素左边距
+　　　　var top= element.offsetTop;// 当前元素上边距
+　　　　var parent= element.offsetParent;// 当前元素的父级元素
+　　　　while (parent!== null){
+　　　　　　left += parent.offsetLeft;// 累加左边距
+　　　　　　top+= parent.offsetTop;// 累加上边距
+　　　　　　parent= parent.offsetParent;// 依次获取父元素
+　　　　}
+　　　　return top;
+　　}
+
+
+function AddFloatHintFixed(curElem,title,no){
+  var FloatDiv=document.createElement("DIV");
+  FloatDiv.id="float_hint_box_"+no;
+  FloatDiv.style.width="70px";
+  FloatDiv.style.height="50px";
+  FloatDiv.style.border="2px solid blue";
+ /* FloatDiv.style.left=(curElem.offsetLeft+delta)+"px";
+  FloatDiv.style.top=(curElem.offsetTop-parseInt(FloatDiv.style.height)-3)+"px";
+  */
+  
+  FloatDiv.style.left=(getElementLeft(curElem)+delta)+"px";
+  FloatDiv.style.top=(getElementTop(curElem)-parseInt(FloatDiv.style.height)-3)+"px";
+  
+  
+  FloatDiv.style.position="absolute";
+  FloatDiv.style.backgroundColor="yellow";
+  FloatDiv.style.zIndex=1922;
+  FloatDiv.style.color="red";
+  FloatDiv.innerHTML=title;
+  FloatDiv.style.cssFloat="right";
+  document.body.appendChild(FloatDiv);
+}
+
+function AddFloatHint(curElem,title){
+  var FloatDiv=document.createElement("DIV");
+  FloatDiv.id="float_hint_box";
+  FloatDiv.style.width="70px";
+  FloatDiv.style.height="100px";
+  FloatDiv.style.border="2px solid blue";
+ /* FloatDiv.style.left=(curElem.offsetLeft+delta)+"px";
+  FloatDiv.style.top=(curElem.offsetTop-parseInt(FloatDiv.style.height)-3)+"px";
+*/
+  
+  FloatDiv.style.left=(getElementLeft(curElem)+delta)+"px";
+  FloatDiv.style.top=(getElementTop(curElem)-parseInt(FloatDiv.style.height)-3)+"px";
+  
+  FloatDiv.style.position="absolute";
+  FloatDiv.style.backgroundColor="skyblue";
+  FloatDiv.style.zIndex=1920;
+  FloatDiv.style.color="white";
+  FloatDiv.innerHTML=title;
+  FloatDiv.style.cssFloat="right";
+  document.body.appendChild(FloatDiv);
+}
+
+function AddMaskDivFixed(curElem,title,no){
+  var maskDiv=document.createElement("DIV");
+  maskDiv.id="float_mask_box_"+no;
+  maskDiv.style.width=curElem.offsetWidth+"px";
+  maskDiv.style.height=curElem.offsetHeight+"px";
+  maskDiv.style.border="0px solid blue";
+  
+  /*maskDiv.style.left=(curElem.offsetLeft+delta)+"px";
+  maskDiv.style.top=curElem.offsetTop+"px";
+  */
+  if (!gHaveOffset)
+  maskDiv.style.left=(getElementLeft(curElem))+"px";
+  else
+  maskDiv.style.left=(getElementLeft(curElem)+delta)+"px";
+  
+  maskDiv.style.top=getElementTop(curElem)+"px";
+  
+  
+  maskDiv.style.position="absolute";
+  maskDiv.style.backgroundColor="skyblue";
+  maskDiv.style.zIndex=1922;
+  maskDiv.style.color="white";
+  maskDiv.innerHTML=title;
+  maskDiv.style.cssFloat="right";
+  maskDiv.style.opacity="0.5";
+  maskDiv.style.textAlign="center";
+  document.body.appendChild(maskDiv);
+  maskDiv.oncontextmenu=function(e){
+    e.preventDefault();//去掉默认的contextmenu事件，否则会和右键事件同时出现。
+  }
+  maskDiv.ondblclick=function(e){//鼠标左键双击取消
+      if(e.button==0){// 鼠标右键（2） 鼠标左键（0）  鼠标滚轮（1） 
+      var vtag=e.target.id.substring(e.target.id.lastIndexOf("_")+1);
+      // alert("删除遮罩层和提示框 tag="+vtag);
+       document.body.removeChild(document.getElementById("float_hint_box_"+vtag));//移除提示框
+       document.body.removeChild(e.target);
+       //还要移除选中div对象中的自定义属性:tag=xxxxxx
+       var odivs=document.getElementsByTagName("DIV");
+       for(var i=0;i<odivs.length;i++){
+          if( (odivs[i].getAttribute("tag")!=null)&&(vtag==odivs[i].getAttribute("tag")) ){
+             //document.body.removeChild(odivs[i]);
+              odivs[i].removeAttribute("tag");//移除tag属性
+              break;
+          }
+       }
+       
+       var h1s=document.getElementsByTagName("H1");
+       for(var i=0;i<h1s.length;i++){
+          if( (h1s[i].getAttribute("tag")!=null)&&(vtag==h1s[i].getAttribute("tag")) ){
+             //document.body.removeChild(h1s[i]);
+              h1s[i].removeAttribute("tag");//移除tag属性
+              break;
+          }
+       }
+       
+       var h2s=document.getElementsByTagName("H2");
+       for(var i=0;i<h2s.length;i++){
+          if( (h2s[i].getAttribute("tag")!=null)&&(vtag==h2s[i].getAttribute("tag")) ){
+             //document.body.removeChild(h2s[i]);
+              h2s[i].removeAttribute("tag");//移除tag属性
+              break;
+          }
+       }
+       
+       
+       var h3s=document.getElementsByTagName("H3");
+       for(var i=0;i<h3s.length;i++){
+          if( (h3s[i].getAttribute("tag")!=null)&&(vtag==h3s[i].getAttribute("tag")) ){
+             //document.body.removeChild(h3s[i]);
+              h3s[i].removeAttribute("tag");//移除tag属性
+              break;
+          }
+       }
+       
+       var videos=document.getElementsByTagName("video");
+       for(var i=0;i<videos.length;i++){
+          if( (videos[i].getAttribute("tag")!=null)&&(vtag==videos[i].getAttribute("tag")) ){
+             //document.body.removeChild(videos[i]);
+              videos[i].removeAttribute("tag");//移除tag属性
+              break;
+          }
+       }
+       
+       var imgs=document.getElementsByTagName("IMG");
+       for(var i=0;i<imgs.length;i++){
+          if( (imgs[i].getAttribute("tag")!=null)&&(vtag==imgs[i].getAttribute("tag")) ){
+             //document.body.removeChild(imgs[i]);
+              imgs[i].removeAttribute("tag");//移除tag属性
+              break;
+          }
+       }
+       
+       var Ps=document.getElementsByTagName("P");
+       for(var i=0;i<Ps.length;i++){
+          if( (Ps[i].getAttribute("tag")!=null)&&(vtag==Ps[i].getAttribute("tag")) ){
+             //document.body.removeChild(Ps[i]);
+              Ps[i].removeAttribute("tag");//移除tag属性
+              break;
+          }
+       }
+    }  //按下了鼠标右键  ===END
+       
+  }
+}
+
+
+function AddMaskDiv(curElem,title){
+  var maskDiv=document.createElement("DIV");
+ // alert(getComputedStyle(curElem, null).left);
+ // alert(getElementLeft(curElem));
+  maskDiv.id="float_mask_box";
+  maskDiv.style.width=curElem.offsetWidth+"px";
+  maskDiv.style.height=curElem.offsetHeight+"px";
+  
+
+  maskDiv.style.border="0px solid blue";
+ /* maskDiv.style.left=(curElem.offsetLeft+delta)+"px";
+  maskDiv.style.top=curElem.offsetTop+"px";*/
+  
+ // alert("getElementLeft(curElem)="+getElementLeft(curElem));
+  if (!gHaveOffset)
+  maskDiv.style.left=(getElementLeft(curElem))+"px";  
+  else
+  maskDiv.style.left=(getElementLeft(curElem)+delta)+"px";
+  
+  maskDiv.style.top=getElementTop(curElem)+"px";
+  
+  
+  maskDiv.style.position="absolute";
+  maskDiv.style.backgroundColor="skyblue";
+  maskDiv.style.zIndex=1920;
+  maskDiv.style.color="white";
+  maskDiv.innerHTML=title;
+  maskDiv.style.cssFloat="right";
+  maskDiv.style.opacity="0.5";
+  maskDiv.style.textAlign="center";
+  document.body.appendChild(maskDiv);
+  
+//  alert(curElem.offsetLeft);
+  
+  maskDiv.onmousedown=function(e){
+       
+       if((e.button==0)&&(curElem!=e.target)){//此表示需要固定显示效果
+          try{
+         document.body.removeChild(document.getElementById("float_hint_box"));//移除提示框
+         document.body.removeChild(document.getElementById("float_mask_box"));//移除遮罩层
+         }catch(e){}
+         
+         try{
+          for(var i=0;i<99999;i++){}//延时，防止用户太频繁的操作
+          var tagInt=new Date().getTime();
+         if(null!=curElem.getAttribute("tag")){
+            document.body.removeChild(document.getElementById("float_hint_box_"+curElem.getAttribute("tag")));//移除提示框
+            document.body.removeChild(document.getElementById("float_mask_box_"+curElem.getAttribute("tag")));//移除遮罩层
+         }
+         }catch(e){}
+         
+           curElem.setAttribute("tag",""+tagInt);
+           AddMaskDivFixed(curElem,getElementDesc(curElem),""+tagInt);
+           AddFloatHintFixed(curElem,getElementDesc(curElem),""+tagInt);
+          
+         // AddFloatHintFixed(curElem,readXPath(curElem),""+tagInt);
+          
+       //    alert(curElem.id);
+        //  window.chrome.webview.postMessage("[:CLEAR_LIST:]");//告诉宿主程序，我要清空一下列表内容
+          try { window.chrome.webview.postMessage("[:CUR_NODE:]"+curElem.outerHTML);} catch(e){alert("【webview.postMessage】:"+e);} 
+          
+         // try { window.chrome.webview.postMessage("[:CUR_NODE_TEXT:]"+curElem.innerText);} catch(e){alert("【webview.postMessage】:"+e);} 
+          
+          // selectText(curElem);
+      //    alert("curElem.outerHTML="+curElem.outerHTML);
+        // alert("curElem.innerText="+curElem.innerText);// textContent（在过滤掉标签时, 会保留标签结构） innerText（在过滤掉标签时, 则不会保留标签结构）
+    
+         alert("tagName:"+curElem.tagName+"\n XPath="+ readXPath(curElem)  );
+       } 
+  }//maskDiv.onmousedown  ===END
+  
+  
+  maskDiv.onmouseout=function(e){
+    // document.body.removeChild(e.target);//移除遮罩层
+   //  document.body.removeChild(document.getElementById("float_hint_box"));//同时移除提示框
+  }//  maskDiv.onmouseout   ===END
+  
+  
+}
+
+             
+function gettype(obj) {
+  var type = typeof obj;
+  if (type !== 'object') {
+    return type;
+  }
+  //如果不是object类型的数据，直接用typeof就能判断出来
+  //如果是object类型数据，准确判断类型必须使用Object.prototype.toString.call(obj)的方式才能判断
+  return Object.prototype.toString.call(obj).replace(/^\[object (\S+)\]$/, '$1');
+}
+
+             
+function httpString(s) {
+        var reg = /\s+url=[""|''](http:\/\/|https:\/\/)((\w|=|\?|\.|\/|&|-)+)[""|'']/g;
+        //var reg = /^(https?:\/\/)?([\da-z\.-]+)\.([a-z\.]{2,6})([\/\w \.-]*)*\/?$/;
+        //var reg=/(http(s)?\:\/\/)?(www\.)?(\w+\:\d+)?(\/\w+)+\.(swf|gif|jpg|bmp|jpeg)/gi;
+        //var reg=/(http(s)?\:\/\/)?(www\.)?(\w+\:\d+)?(\/\w+)+\.(swf|gif|jpg|bmp|jpeg)/gi;
+        var reg= /\s+url=[""|''](https?|http|ftp|file):\/\/[-A-Za-z0-9+&@#/%?=~_|!:,.;]+[-A-Za-z0-9+&@#/%=~_|][""|'']/g;
+        //var reg= /^((ht|f)tps?):\/\/[\w\-]+(\.[\w\-]+)+([\w\-\.,@?^=%&:\/~\+#]*[\w\-\@?^=%&\/~\+#])?$/;
+        //v = v.replace(reg, "<a href='$1$2'>$1$2</a>"); //这里的reg就是上面的正则表达式
+        //s = s.replace(reg, "$1$2"); //这里的reg就是上面的正则表达式
+        s = s.match(reg);
+       // alert('s='+s);
+        var results=[];
+        if ("object"==typeof s &&s!=null) {
+          for(var i=0;i<s.length;i++){
+            if(s[i].indexOf('//baijiahao.')!=-1&&s[i].indexOf('?id=')!=-1||s[i].indexOf('videoshare?nid=')!=-1)
+            {
+              results.push(s[i]);
+            }
+          }
+        }
+        return results;
+        console.log(s)
+        return(s)
+    }
+ 
+//ex:httpString('https://bbs.csdn.net/topics/390385404')
+
+((document)=>{
+  delta=0;
+  var num_scroll=0;//滚动计次变量
+  var lastNodeHtml='';
+  
+  var ssid=setInterval(function(){
+    //自动滚动页面
+     var distanceScrolled = document.documentElement.scrollHeight - window.innerHeight - window.scrollY;
+     //alert("textContent会获取script跟style标签内容="+document.documentElement.textContent);
+    //  alert("innerText只会获取给人看的内容且会受到css的影响，会导致回流，重新计算样式="+document.documentElement.innerText);
+     /*window.chrome.webview.postMessage("[:CUR_NODE:]"+document.documentElement.innerText);
+     clearInterval(ssid);
+     return;*/
+     
+     if(gLoopStopped==true) {//用户停止了页面的滚动
+        clearInterval(ssid);
+        return ;
+     }
+     
+     if(distanceScrolled == 0&&document.documentElement.innerText.indexOf('正在加载...')==-1) {
+           clearInterval(ssid);
+            alert('您已经抵达页面的最底部啦!\r\n'+document.documentElement.innerText);
+            return ;
+        }
+      // alert(document.documentElement.innerHTML);
+     //   alert('文档的高度，表示body在浏览器内显示的区域高度。 (由元素内容高度决定)='+document.body.clientHeight)
+      //  alert('页面可见区域的高度='+document.documentElement.clientHeight);
+      //  alert('滚动条距离文档顶端的距离='+document.documentElement.scrollTop);
+      
+      //getBoundingClientRect() 此方法无参数，用于获得页面中某个元素的左，上，右和下分别相对浏览器视窗的位置。 它是DOM元素到浏览器可视范围的距离（不包含文档卷起的部分）。
+      // https://blog.csdn.net/gao_xu_520/article/details/80365799
+      // https://huaweicloud.csdn.net/639fefb5dacf622b8df909cc.html
+         if (document.documentElement.innerText.indexOf('正在加载...')==-1)
+         {
+         document.documentElement.scrollTop=250; 
+         document.documentElement.scrollTop+=document.body.clientHeight;
+         try {
+             var curHtmltext=document.documentElement.innerHTML;//取整个文档的HTML代码
+          
+          /* //取文档中所有匹配的元素 
+             var divList=getAllElementByXpath("//div[@url]");
+             for(var indexDiv in divList){
+            //   alert(divList[indexDiv].getAttribute("url") );
+             }
+          */
+             
+          //   alert(curHtmltext);
+             if(""!=lastNodeHtml){
+               curHtmltext=curHtmltext.substring(curHtmltext.indexOf(lastNodeHtml)+lastNodeHtml.length);
+          //     alert('curHtmltext==\n\r'+curHtmltext);
+             }
+             curHtmltext=curHtmltext.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi,"");
+             curHtmltext=curHtmltext.replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi,"");
+             curHtmltext=curHtmltext.replace(/<video\b[^<]*(?:(?!<\/video>)<[^<]*)*<\/video>/gi,"");
+             curHtmltext=curHtmltext.replace(/<audio\b[^<]*(?:(?!<\/audio>)<[^<]*)*<\/audio>/gi,"");
+             curHtmltext=curHtmltext.replace(/<svg\b[^<]*(?:(?!<\/svg>)<[^<]*)*<\/svg>/gi,"");
+             curHtmltext=curHtmltext.replace(/<iframe\b[^<]*(?:(?!<\/iframe>)<[^<]*)*<\/iframe>/gi,"");
+             
+             
+             //截取<body这后面的内容
+             curHtmltext=curHtmltext.substring(curHtmltext.indexOf("<body"), curHtmltext.indexOf("<div id=\"passport-login-pop\""));
+             curHtmltext=curHtmltext.substring(curHtmltext.indexOf("<div class=\"page-body\""));
+           
+             curHtmltext=curHtmltext.substring(curHtmltext.indexOf("<div class=\"page-body\""), curHtmltext.indexOf("<div class=\"s-loader-container"));
+          
+             // 删除所有空行
+             curHtmltext=curHtmltext.replace(/^\s*[\r\n]/gm, '');
+             
+           //  alert(httpString(curHtmltext));
+             //window.chrome.webview.postMessage("[:CUR_NODE:]"+curHtmltext);
+             
+            var vLinks=httpString(curHtmltext);
+             
+             lastNodeHtml="";
+             /*if(document.querySelector("div[url='https://baijiahao.baidu.com/s?id=1776486914550173390']")!=null) {
+              lastNodeHtml=document.querySelector("div[url='https://baijiahao.baidu.com/s?id=1776486914550173390']").innerHTML
+              alert(lastNodeHtml);
+               }*/
+               
+               //根据得到的url值查找div元素
+              if(vLinks.length>0 && document.querySelector('div['+vLinks[vLinks.length-1]+']')!=null) {
+              lastNodeHtml=document.querySelector('div['+vLinks[vLinks.length-1]+']').innerHTML
+         //     alert(lastNodeHtml);
+               }
+               
+               
+      
+             
+             window.chrome.webview.postMessage("[:CUR_NODE:]"+vLinks/*+'\n\r'+curHtmltext*/);
+            num_scroll+=1;
+            if(num_scroll==10)
+               clearInterval(ssid);  
+         } catch(e){alert("【webview.postMessage】:"+e);} return ; 
+       }   
+       
+    },500);
+    
+  
+  //==================================================//
+   /*当前页面body设置了max-width （最大宽度）属性的值时，
+   例如  <body style="font-size: 12px; max-width: 375px;"> 
+    或者 <body style="margin: 0px auto; max-width: 800px; font-size: 12px;">
+    ，此时需要进行特别处理
+    */
+ // alert("document.body.width="+getComputedStyle(document.body,null).maxWidth );//375
+ //  alert(document.body.offsetWidth);//375
+ // alert('document.documentElement.clientWidth='+document.documentElement.clientWidth);
+ 
+    
+ //  alert( getComputedStyle(document.getElementById("js_article"),null).width+"=="+document.documentElement.clientWidth );
+  if(("none"!=getComputedStyle(document.body,null).maxWidth) && (  parseInt(getComputedStyle(document.body,null).maxWidth) < document.documentElement.clientWidth )){
+     delta=parseInt((parseInt( document.documentElement.clientWidth)-parseInt(document.body.offsetWidth)) /2);
+  //  alert("delta="+delta);
+  }
+  
+  //==================================================//
+    
+    var   curElement=null;
+    document.onmouseover=function(e){
+        curElement=e.target;
+    //   
+    }//document.onmouseover ===END
+    
+   var imgs=document.getElementsByTagName("IMG");
+    for(var i=0;i<imgs.length;i++){
+      
+       if( imgs[i].onmouseenter==null)//防止多次绑定该鼠标移入事件
+       imgs[i].onmouseenter=function(e){//alert(e.target.id);
+         try{
+         document.body.removeChild(document.getElementById("float_hint_box"));//移除提示框
+         document.body.removeChild(document.getElementById("float_mask_box"));//移除遮罩层
+         }catch(e){}   
+         
+        AddMaskDiv(e.target,getElementDesc(e.target));
+        AddFloatHint(e.target,getElementDesc(e.target));
+        
+      }//imgs[i].onmouseenter  ===END
+    }
+  
+     var videos=document.getElementsByTagName("video");
+     for(var i=0;i<videos.length;i++){
+     if  (videos[i].onmouseenter==null) //防止多次绑定该鼠标移入事件
+       videos[i].onmouseenter=function(e){
+           try{
+           document.body.removeChild(document.getElementById("float_hint_box"));//移除提示框
+           document.body.removeChild(document.getElementById("float_mask_box"));//移除遮罩层
+         }catch(e){}
+          AddMaskDiv(e.target,getElementDesc(e.target));
+          AddFloatHint(e.target,getElementDesc(e.target));
+      }//  videos[i].onmouseenter  ===END
+    }
+    
+    //DIV
+     var divs=document.getElementsByTagName("div");
+     for(var i=0;i<divs.length;i++){ 
+       // if (/*getComputedStyle(divs[i],null).width<1200&&*/getComputedStyle(divs[i],null).height>5)
+       //{
+          //alert(divs[i].onmouseenter)
+        if(divs[i].onmouseenter==null)//防止多次绑定该鼠标移入事件
+        {
+       //    alert("divs[i].id="+divs[i].id );
+         divs[i].style.cssText+=";border:2px solid red;" ;//这里要使用随机不重复颜色，以分辨清楚
+        divs[i].onmouseenter=function(e){ 
+           try{
+           if("float_mask_box"!=e.target.id){
+               if(null!=e.target.getAttribute("tag")) return ;
+           }
+         document.body.removeChild(document.getElementById("float_hint_box"));//移除提示框
+         document.body.removeChild(document.getElementById("float_mask_box"));//移除遮罩层
+         }catch(e){}
+        //  alert("id="+e.target.id);
+          AddMaskDiv(e.target,getElementDesc(e.target));
+          AddFloatHint(e.target,getElementDesc(e.target));
+          
+        }//divs[i].onmouseenter ===END
+        
+       } 
+        
+     //  } 
+        
+    }//divs[i].onmouseleave ===END
+    
+    //SPAN
+     var spans=document.getElementsByTagName("SPAN");
+     for(var i=0;i<spans.length;i++){
+        if(spans[i].onmouseenter==null)//防止多次绑定该鼠标移入事件
+        spans[i].onmouseenter=function(e){
+           try{
+           if("float_mask_box"!=e.target.id){
+               if(null!=e.target.getAttribute("tag")) return ;
+           }
+         document.body.removeChild(document.getElementById("float_hint_box"));//移除提示框
+         document.body.removeChild(document.getElementById("float_mask_box"));//移除遮罩层
+         }catch(e){}
+        //  alert("id="+e.target.id);
+          AddMaskDiv(e.target,getElementDesc(e.target));
+          AddFloatHint(e.target,getElementDesc(e.target));
+        }//spans[i].onmouseenter ===END
+    }//spans[i].onmouseleave ===END
+    
+    //<P>
+     var Ps=document.getElementsByTagName("P");
+     for(var i=0;i<Ps.length;i++){
+        if(Ps[i].onmouseenter==null)//防止多次绑定该鼠标移入事件
+        Ps[i].onmouseenter=function(e){
+           try{
+           if("float_mask_box"!=e.target.id){
+               if(null!=e.target.getAttribute("tag")) return ;
+           }
+         document.body.removeChild(document.getElementById("float_hint_box"));//移除提示框
+         document.body.removeChild(document.getElementById("float_mask_box"));//移除遮罩层
+         }catch(e){}
+        //  alert("id="+e.target.id);
+          AddMaskDiv(e.target,getElementDesc(e.target));
+          AddFloatHint(e.target,getElementDesc(e.target));
+        }//Ps[i].onmouseenter ===END
+    }//Ps[i].onmouseleave ===END
+    
+    //H1
+    var h1s=document.getElementsByTagName("H1");
+     for(var i=0;i<h1s.length;i++){
+        if(h1s[i].onmousemove==null)//防止多次绑定该鼠标移入事件
+        h1s[i].onmousemove=function(e){
+           try{
+           if("float_mask_box"!=e.target.id){
+               if(null!=e.target.getAttribute("tag")) return ;
+           }
+         document.body.removeChild(document.getElementById("float_hint_box"));//移除提示框
+         document.body.removeChild(document.getElementById("float_mask_box"));//移除遮罩层
+         }catch(e){}
+        //  alert("id="+e.target.id);
+          AddMaskDiv(e.target,getElementDesc(e.target));
+          AddFloatHint(e.target,getElementDesc(e.target));
+        }//h1s[i].onmouseenter ===END
+    }//h1s[i].onmouseleave ===END
+    
+    //H2
+    var h2s=document.getElementsByTagName("H2");
+     for(var i=0;i<h2s.length;i++){
+        if(h2s[i].onmouseenter==null)//防止多次绑定该鼠标移入事件
+        h2s[i].onmouseenter=function(e){
+           try{
+           if("float_mask_box"!=e.target.id){
+               if(null!=e.target.getAttribute("tag")) return ;
+           }
+         document.body.removeChild(document.getElementById("float_hint_box"));//移除提示框
+         document.body.removeChild(document.getElementById("float_mask_box"));//移除遮罩层
+         }catch(e){}
+        //  alert("id="+e.target.id);
+          AddMaskDiv(e.target,getElementDesc(e.target));
+          AddFloatHint(e.target,getElementDesc(e.target));
+        }//h2s[i].onmouseenter ===END
+    }//h2s[i].onmouseleave ===END
+    
+    //H3
+    var h3s=document.getElementsByTagName("H3");
+     for(var i=0;i<h3s.length;i++){
+        if(h3s[i].onmouseenter==null)//防止多次绑定该鼠标移入事件
+        h3s[i].onmouseenter=function(e){
+           try{
+           if("float_mask_box"!=e.target.id){
+               if(null!=e.target.getAttribute("tag")) return ;
+           }
+         document.body.removeChild(document.getElementById("float_hint_box"));//移除提示框
+         document.body.removeChild(document.getElementById("float_mask_box"));//移除遮罩层
+         }catch(e){}
+        //  alert("id="+e.target.id);
+          AddMaskDiv(e.target,getElementDesc(e.target));
+          AddFloatHint(e.target,getElementDesc(e.target));
+        }//h3s[i].onmouseenter ===END
+    }//h3s[i].onmouseleave ===END
+    
+   
+    document.onmousedown=function(e){
+      
+        if((e.button==0)&&"BODY"!=e.target.tagName.toUpperCase()&&"HTML"!=e.target.tagName.toUpperCase()&&"HEAD"!=e.target.tagName.toUpperCase())
+        {
+         if("float_mask_box"==document.body.lastChild.id){//第2次点击图像时，取消提示框
+             document.body.removeChild(document.getElementById("float_hint_box"));
+              if(("float_mask_box"!=e.target.id)&&( ("DIV"==e.target.tagName)|| ("IMG"==e.target.tagName)) )
+                   AddMaskDiv(curElement,getElementDesc(e.target));
+              return;
+         }
+         else //第2次点击图像时，取消提示框
+         if(("float_mask_box"==e.target.id)&&("float_hint_box"==document.body.lastChild.id)){
+            // alert("第2次点击");
+             curElement=e.target;
+             document.body.removeChild(document.getElementById("float_hint_box"));//移除提示框
+            document.body.removeChild(document.getElementById("float_mask_box"));//移除遮罩层
+         }
+         else// //第1次点击图像时，显示提示框
+         if(("float_mask_box"!=e.target.id)&&( ("DIV"==e.target.tagName)|| ("IMG"==e.target.tagName)) ){
+             if(("float_hint_box"==document.body.lastChild.id)&&("float_mask_box"==document.body.lastChild.previousSibling.id))
+             { //alert('set mask div');
+               document.body.removeChild(document.getElementById("float_mask_box"));//移除遮罩层
+               document.body.removeChild(document.getElementById("float_hint_box"));//移除提示框
+             }
+              AddMaskDiv(curElement,getElementDesc(e.target));
+              AddFloatHint(e.target,getElementDesc(e.target));
+           }
+           else
+           if(("float_mask_box"==e.target.id)) {
+                try{
+                  document.body.removeChild(e.target);//移除遮罩层
+                }catch(e){}
+           }
+        }
+        
+     }//document.onmousedown  ===END
+     
+    //根据xpath来定义页面中的元素 (测试成功)
+  /*  var targetNode=getElementByXpath('//*[@id="app"]/div/div[2]/div/div[2]/h1');
+    if(targetNode){
+      //alert(targetNode.tagName);
+      targetNode.style.backgroundColor="#0fe023";
+      targetNode.style.border="2px solid blue;";
+     // alert("search ok");
+    }*/
+     
+})(document);//window.onload  ===END
+
+
+
+
+
+/*
+((document)=>{
+document.onmousemove= e=>{
+  e.target.style.border="2px solid #6200EE"
+  e.target.style.backgroundColor="#E6E6FA";
+  if((null!=e.target.id)&&(""!=e.target.id)){
+  // alert("e.target.left="+getComputedStyle(e.target,null).left);
+    try { window.chrome.webview.postMessage("[:CUR_NODE:]"+e.target.outerHTML);} catch(e){alert("【webview.postMessage】:"+e);} return ; 
+  }
+  if((null!=e.target.className)&&(""!=e.target.className)){
+    try { window.chrome.webview.postMessage("[:CUR_NODE:]"+e.target.outerHTML);} catch(e){alert("【webview.postMessage】:"+e);} return ;
+  }
+  if(("H1"==e.target.tagName)||("H2"==e.target.tagName)||("H3"==e.target.tagName)){
+    try { window.chrome.webview.postMessage("[:CUR_NODE:]"+e.target.outerHTML);} catch(e){alert("【webview.postMessage】:"+e);} return ;
+  }
+ window.chrome.webview.postMessage("[:CLEAR_LIST:]");
+} 
+document.onmouseout= e=>{
+  e.target.style.border="0px solid #6200EE"
+  e.target.style.backgroundColor="#ffffff";
+}
+})(document);
+*/
+
+
